@@ -1,0 +1,118 @@
+/**
+ * Public types for the Autotix SDK.
+ *
+ * These define the shape of the events the SDK ships and the configuration
+ * apps pass to `init()` / `capture()`. Wire format mirrors the "raw" payload
+ * the Autotix `/api/client-errors` endpoint accepts.
+ */
+
+export type Level = "fatal" | "error" | "warning" | "info" | "debug";
+
+export interface User {
+  id?: string | number;
+  email?: string;
+  username?: string;
+  /** Anything else you want associated with the user. */
+  [key: string]: unknown;
+}
+
+/**
+ * The wire payload sent to the Autotix endpoint.
+ *
+ * Field names match the `detectRawErrorEvent` shape of the server-side
+ * normalizer, so we get clean structured columns (no fallback to `source:
+ * "unknown"`).
+ */
+export interface Event {
+  message: string;
+  stack?: string | null;
+  level: Level;
+  /** Page URL (browser) or arbitrary location identifier (Node/Lambda). */
+  url?: string;
+  userAgent?: string;
+  release?: string;
+  environment?: string;
+  /** Unix milliseconds. Server falls back to receive-time if omitted. */
+  timestamp?: number;
+  /** Free-form key/value tags ("module", "feature flag", etc.). */
+  tags?: Record<string, string | number | boolean>;
+  /** Anything else worth attaching — request id, breadcrumbs, you name it. */
+  extra?: Record<string, unknown>;
+  user?: User;
+}
+
+export interface InitOptions {
+  /**
+   * Per-org ingest token, minted at /admin/settings → JS Errors. Required.
+   */
+  token: string;
+
+  /**
+   * Override the ingest endpoint. Defaults to https://app.autotix.io/api/client-errors.
+   * Set this when self-hosting Autotix or pointing at a staging environment.
+   */
+  endpoint?: string;
+
+  /** Tag every event with this environment ("production", "staging", ...). */
+  environment?: string;
+
+  /** Tag every event with the app version / build sha. */
+  release?: string;
+
+  /**
+   * Sample rate in [0, 1]. 1.0 = ship everything; 0.1 = ship 10% of events.
+   * Sampling happens before the network request so dropped events cost nothing.
+   */
+  sampleRate?: number;
+
+  /**
+   * Synchronous filter/transform run on every event right before send.
+   * Return `null` to drop the event. Throwing here is swallowed silently.
+   */
+  beforeSend?: (event: Event) => Event | null;
+
+  // ---- Browser-only auto-capture flags. Ignored on Node/edge. ----
+
+  /** Capture uncaught exceptions via `window.addEventListener("error")`. Default: true. */
+  captureUnhandledErrors?: boolean;
+
+  /** Capture rejected promises via `window.addEventListener("unhandledrejection")`. Default: true. */
+  captureUnhandledRejections?: boolean;
+
+  /**
+   * Forward `console.error()` calls. Default: false (noisy).
+   * Use this when you can't easily wrap third-party code that calls console.error.
+   */
+  captureConsoleError?: boolean;
+
+  /**
+   * Custom `fetch` implementation — useful for testing or for using
+   * `node-fetch` on very old Node versions. Defaults to the global `fetch`.
+   */
+  fetch?: typeof fetch;
+}
+
+export interface Client {
+  capture(error: unknown, options?: CaptureOptions): void;
+  captureMessage(message: string, options?: CaptureOptions): void;
+  setUser(user: User | null): void;
+  setContext(key: string, value: unknown): void;
+  setTag(key: string, value: string | number | boolean): void;
+  /**
+   * Wait for any in-flight requests to finish. Returns true if all requests
+   * succeeded, false if at least one failed/timed out. Pass a `timeoutMs`
+   * to bound the wait (defaults to 2000ms).
+   */
+  flush(timeoutMs?: number): Promise<boolean>;
+  /** Stop processing future events. Existing in-flight requests still run. */
+  close(): void;
+}
+
+export interface CaptureOptions {
+  level?: Level;
+  tags?: Record<string, string | number | boolean>;
+  extra?: Record<string, unknown>;
+  user?: User;
+  /** Override the URL field (defaults to current page URL in browsers). */
+  url?: string;
+}

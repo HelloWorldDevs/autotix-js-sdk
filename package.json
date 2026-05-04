@@ -1,0 +1,73 @@
+{
+  "name": "@autotix/sdk",
+  "version": "0.1.0",
+  "description": "Ship JS errors from any browser, Node, or edge runtime to Autotix.",
+  "license": "MIT",
+  "homepage": "https://autotix.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HelloWorldDevs/autotickets.git",
+    "directory": "packages/sdk"
+  },
+  "keywords": [
+    "autotix",
+    "error-tracking",
+    "sentry",
+    "monitoring",
+    "jira",
+    "github"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js",
+      "require": "./dist/browser.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "size": "size-limit",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.1.0",
+    "size-limit": "^11.1.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.0"
+  },
+  "size-limit": [
+    {
+      "name": "browser bundle (with auto-capture)",
+      "path": "dist/browser.js",
+      "limit": "4 KB"
+    },
+    {
+      "name": "core bundle (manual API only)",
+      "path": "dist/index.js",
+      "limit": "2 KB"
+    }
+  ]
+}
