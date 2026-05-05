@@ -20,6 +20,7 @@ describe("@autotix/sdk/nextjs (server)", () => {
   const KEYS = [
     "AUTOTIX_INGEST_TOKEN",
     "NEXT_PUBLIC_AUTOTIX_INGEST_TOKEN",
+    "AUTOTIX_DISABLED",
     "VERCEL_ENV",
     "NODE_ENV",
     "VERCEL_GIT_COMMIT_SHA",
@@ -42,10 +43,27 @@ describe("@autotix/sdk/nextjs (server)", () => {
   });
 
   describe("register()", () => {
-    it("no-ops when no token is set (lets users ship without forcing config)", async () => {
+    it("warns once and no-ops when no token is set", async () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { register } = await freshImport();
+      register();
+      register();
+      register();
+      expect(initMock).not.toHaveBeenCalled();
+      // Warning fires exactly once even after multiple register() calls.
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy.mock.calls[0]?.[0]).toMatch(/no ingest token is set/i);
+      warnSpy.mockRestore();
+    });
+
+    it("does NOT warn when AUTOTIX_DISABLED=true", async () => {
+      process.env.AUTOTIX_DISABLED = "true";
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const { register } = await freshImport();
       register();
       expect(initMock).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+      warnSpy.mockRestore();
     });
 
     it("inits with AUTOTIX_INGEST_TOKEN when set", async () => {

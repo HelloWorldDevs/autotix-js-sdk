@@ -10,6 +10,7 @@ vi.mock("../../src/browser.js", () => ({
 }));
 
 import { AutotixProvider } from "../../src/nextjs/client.js";
+import { _resetWarnings } from "../../src/warn.js";
 
 describe("@autotix/sdk/nextjs/client (AutotixProvider)", () => {
   const envBackup: Record<string, string | undefined> = {};
@@ -22,6 +23,7 @@ describe("@autotix/sdk/nextjs/client (AutotixProvider)", () => {
 
   beforeEach(() => {
     initMock.mockClear();
+    _resetWarnings();
     for (const k of KEYS) envBackup[k] = process.env[k];
     for (const k of KEYS) delete process.env[k];
   });
@@ -89,9 +91,25 @@ describe("@autotix/sdk/nextjs/client (AutotixProvider)", () => {
     );
   });
 
-  it("no-ops when no token is available anywhere", () => {
+  it("warns once and no-ops when no token is available anywhere", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<AutotixProvider />);
+    rerender(<AutotixProvider />);
+    rerender(<AutotixProvider />);
+    expect(initMock).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]?.[0]).toMatch(/no ingest token is set/i);
+    warnSpy.mockRestore();
+  });
+
+  it("does NOT warn when NEXT_PUBLIC_AUTOTIX_DISABLED=true", () => {
+    process.env.NEXT_PUBLIC_AUTOTIX_DISABLED = "true";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<AutotixProvider />);
     expect(initMock).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+    delete process.env.NEXT_PUBLIC_AUTOTIX_DISABLED;
   });
 
   it("forwards sampleRate + beforeSend to init", () => {

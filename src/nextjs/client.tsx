@@ -22,6 +22,7 @@
 
 import { useEffect } from "react";
 import { init } from "../browser.js";
+import { warnOnce } from "../warn.js";
 
 interface Props {
   /**
@@ -48,9 +49,21 @@ export function AutotixProvider({
   beforeSend,
 }: Props = {}): null {
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_AUTOTIX_DISABLED === "true") return;
+
     const resolvedToken =
       token ?? process.env.NEXT_PUBLIC_AUTOTIX_INGEST_TOKEN;
-    if (!resolvedToken) return;
+    if (!resolvedToken) {
+      warnOnce(
+        "missing-token-client",
+        "[@autotix/sdk] <AutotixProvider /> mounted but no ingest token is set. " +
+          "Set NEXT_PUBLIC_AUTOTIX_INGEST_TOKEN in your env (it must be public so the browser can read it). " +
+          "Browser errors will NOT be reported until this is fixed. " +
+          "Mint a token at https://app.autotix.io/admin/settings?tab=js-errors. " +
+          "(Set NEXT_PUBLIC_AUTOTIX_DISABLED=true to silence this warning.)",
+      );
+      return;
+    }
 
     init({
       token: resolvedToken,

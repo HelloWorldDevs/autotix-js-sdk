@@ -16,6 +16,7 @@
  */
 
 import { init, capture } from "../client.js";
+import { warnOnce } from "../warn.js";
 
 let booted = false;
 
@@ -28,8 +29,22 @@ export function register(): void {
     return;
   }
 
+  if (process.env.AUTOTIX_DISABLED === "true") {
+    return;
+  }
+
   const token = readToken();
-  if (!token) return;
+  if (!token) {
+    warnOnce(
+      "missing-token-server",
+      "[@autotix/sdk] register() called but no ingest token is set. " +
+        "Set AUTOTIX_INGEST_TOKEN (server) or NEXT_PUBLIC_AUTOTIX_INGEST_TOKEN (server+client). " +
+        "Server-side errors will NOT be reported until this is fixed. " +
+        "Mint a token at https://app.autotix.io/admin/settings?tab=js-errors. " +
+        "(Set AUTOTIX_DISABLED=true to silence this warning.)",
+    );
+    return;
+  }
 
   init({
     token,
