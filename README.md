@@ -126,26 +126,47 @@ capture(err, {
 
 ## Frameworks
 
-### Next.js (App Router)
+### Next.js (App Router) — drop-in subpaths
+
+The package ships pre-wired entry points for Next.js. Three lines of code total:
 
 ```ts
-// app/layout.tsx
-"use client";
-import { useEffect } from "react";
-import { init } from "@autotix/sdk/browser";
+// instrumentation.ts (project root) — server errors + init
+export { register, onRequestError } from "@autotix/sdk/nextjs";
+```
 
-export default function ClientInit() {
-  useEffect(() => {
-    init({
-      token: process.env.NEXT_PUBLIC_AUTOTIX_TOKEN!,
-      release: process.env.NEXT_PUBLIC_RELEASE,
-    });
-  }, []);
-  return null;
+```tsx
+// app/layout.tsx — browser auto-capture
+import { AutotixProvider } from "@autotix/sdk/nextjs/client";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html>
+      <body>
+        <AutotixProvider />
+        {children}
+      </body>
+    </html>
+  );
 }
 ```
 
-For server components / route handlers, import from `@autotix/sdk` (no `/browser`) and call `capture()` from your `error.tsx` boundary or wherever you catch.
+```bash
+# .env (or Vercel project env)
+NEXT_PUBLIC_AUTOTIX_INGEST_TOKEN=iat_xxx
+```
+
+That's it. You now get:
+- Uncaught browser errors + unhandled promise rejections
+- Server component / route handler / server action errors (via Next 15's `onRequestError`)
+- Auto-tagged `environment` (from `VERCEL_ENV`) and `release` (from `VERCEL_GIT_COMMIT_SHA`) on every event
+
+To tag events with the signed-in user, call `setUser()` from your auth context:
+
+```ts
+import { setUser } from "@autotix/sdk";
+setUser({ id: user.id, email: user.email });
+```
 
 ### React error boundaries
 

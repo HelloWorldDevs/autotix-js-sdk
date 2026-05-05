@@ -8,6 +8,8 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     browser: "src/browser.ts",
+    "nextjs/server": "src/nextjs/server.ts",
+    "nextjs/client": "src/nextjs/client.tsx",
   },
   format: ["esm", "cjs"],
   dts: true,
@@ -15,6 +17,6 @@ export default defineConfig({
   sourcemap: true,
   minify: true,
   target: "es2020",
-  // Keep the package zero-dep so the bundle size budget holds.
-  external: [],
+  // React is a peer dep — must NOT be bundled or two copies will collide.
+  external: ["react"],
 });

@@ -1,6 +1,6 @@
 {
   "name": "@autotix/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ship JS errors from any browser, Node, or edge runtime to Autotix.",
   "license": "MIT",
   "homepage": "https://autotix.io",
@@ -32,7 +32,23 @@
       "import": "./dist/browser.js",
       "require": "./dist/browser.cjs"
     },
+    "./nextjs": {
+      "types": "./dist/nextjs/server.d.ts",
+      "import": "./dist/nextjs/server.js",
+      "require": "./dist/nextjs/server.cjs"
+    },
+    "./nextjs/client": {
+      "types": "./dist/nextjs/client.d.ts",
+      "import": "./dist/nextjs/client.js",
+      "require": "./dist/nextjs/client.cjs"
+    },
     "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
   },
   "sideEffects": false,
   "publishConfig": {
@@ -56,6 +72,10 @@
   },
   "devDependencies": {
     "@size-limit/preset-small-lib": "^11.1.0",
+    "@testing-library/react": "^16.0.0",
+    "@types/react": "^18.3.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
     "size-limit": "^11.1.0",
     "tsup": "^8.3.0",
     "typescript": "^5.6.0",
