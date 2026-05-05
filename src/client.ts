@@ -141,7 +141,7 @@ function buildEvent(value: unknown, options: CaptureOptions): Event | null {
 
   let message: string;
   let stack: string | null = null;
-  let level: Level = options.level ?? "error";
+  const level: Level = options.level ?? "error";
 
   if (value instanceof Error) {
     message = value.name && value.name !== "Error"
