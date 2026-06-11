@@ -6,8 +6,10 @@
   "homepage": "https://autotix.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/HelloWorldDevs/autotickets.git",
-    "directory": "packages/sdk"
+    "url": "https://github.com/HelloWorldDevs/autotix-js-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HelloWorldDevs/autotix-js-sdk/issues"
   },
   "keywords": [
     "autotix",
