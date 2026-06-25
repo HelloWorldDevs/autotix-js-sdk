@@ -116,3 +116,17 @@ export interface CaptureOptions {
   /** Override the URL field (defaults to current page URL in browsers). */
   url?: string;
 }
+
+export interface TriggerTestErrorOptions {
+  /** Override the default test error message. */
+  message?: string;
+  /**
+   * URL to attribute the test error to. Routing uses this to pick the
+   * project / repo, so set it to the page or route you're verifying. The
+   * browser entry (`@autotix/sdk/browser`) fills this in from
+   * `location.href` automatically.
+   */
+  url?: string;
+  /** Extra tags merged onto the event (always includes `autotix_test: true`). */
+  tags?: Record<string, string | number | boolean>;
+}

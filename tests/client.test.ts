@@ -3,6 +3,7 @@ import {
   init,
   capture,
   captureMessage,
+  triggerTestError,
   setUser,
   setContext,
   setTag,
@@ -280,6 +281,62 @@ describe("@autotix/sdk core", () => {
   describe("calling capture before init", () => {
     it("is a no-op (doesn't throw)", () => {
       expect(() => capture(new Error("orphan"))).not.toThrow();
+    });
+  });
+
+  describe("triggerTestError()", () => {
+    it("ships a labeled, tagged test error and returns true", async () => {
+      const m = mockFetch();
+      init({ token: "iat_test", fetch: m.fetch });
+
+      const sent = triggerTestError({ url: "https://app.example.com/x" });
+      await flush();
+
+      expect(sent).toBe(true);
+      const body = JSON.parse(m.calls[0]!.init.body as string);
+      expect(body.message).toMatch(/^AutotixTestError: /);
+      expect(body.level).toBe("error");
+      expect(body.url).toBe("https://app.example.com/x");
+      expect(body.tags.autotix_test).toBe(true);
+      expect(typeof body.stack).toBe("string");
+    });
+
+    it("uses a custom message when given one", async () => {
+      const m = mockFetch();
+      init({ token: "iat_test", fetch: m.fetch });
+      triggerTestError({ message: "hello from CI" });
+      await flush();
+      const body = JSON.parse(m.calls[0]!.init.body as string);
+      expect(body.message).toBe("AutotixTestError: hello from CI");
+    });
+
+    it("bypasses sampling — always arrives even at sampleRate 0", async () => {
+      const m = mockFetch();
+      init({ token: "iat_test", fetch: m.fetch, sampleRate: 0 });
+
+      // A normal capture is dropped at sampleRate 0...
+      capture(new Error("dropped"));
+      // ...but the test trigger still ships.
+      const sent = triggerTestError();
+      await flush();
+
+      expect(sent).toBe(true);
+      expect(m.calls).toHaveLength(1);
+      expect(
+        JSON.parse(m.calls[0]!.init.body as string).message,
+      ).toMatch(/^AutotixTestError: /);
+    });
+
+    it("returns false and warns when the SDK isn't initialized", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const sent = triggerTestError();
+        expect(sent).toBe(false);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(String(warn.mock.calls[0]![0])).toMatch(/isn't initialized/);
+      } finally {
+        warn.mockRestore();
+      }
     });
   });
 });

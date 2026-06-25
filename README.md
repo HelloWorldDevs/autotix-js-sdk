@@ -72,6 +72,34 @@ captureMessage("user requested account deletion", { level: "warning" });
 
 In your Autotix dashboard, go to **Settings → JS Errors** and click **Create Token**. You'll get a string like `iat_2a1b…`. Treat it like a public-write API key — anyone with it can submit events to your org. Revoke compromised tokens with one click; existing client deployments using the old token stop working immediately.
 
+## Verify your setup
+
+Once you've called `init()`, fire a one-off test error to confirm the whole
+pipeline works:
+
+```ts
+import { triggerTestError } from "@autotix/sdk/browser"; // browser: auto-fills page URL
+// or: import { triggerTestError } from "@autotix/sdk";   // pass { url } yourself
+
+triggerTestError();
+// → ships an "AutotixTestError: …" event tagged { autotix_test: true }
+```
+
+Wire it to a dev-only button or route so you have a permanent one-click check:
+
+```tsx
+{process.env.NODE_ENV !== "production" && (
+  <button onClick={() => triggerTestError()}>Send Autotix test error</button>
+)}
+```
+
+`triggerTestError(options?)` accepts `{ message?, url?, tags? }`. It **bypasses
+`sampleRate`** (a test should always arrive) and tags the event
+`autotix_test: true` so it's easy to filter. It returns `true` if dispatched,
+or `false` (with a console warning) if `init()` hasn't run yet. Import it from
+`@autotix/sdk/browser` to get the current page URL attached automatically;
+from `@autotix/sdk` pass `{ url }` so the error routes to a project.
+
 ## Configuration
 
 ```ts
@@ -105,6 +133,7 @@ init({
 | `init(options)`               | Initialize the SDK. Required before any other call.                   |
 | `capture(error, options?)`    | Ship an Error / thrown value.                                         |
 | `captureMessage(msg, opts?)`  | Ship a non-error message (defaults to `level: "info"`).               |
+| `triggerTestError(opts?)`     | Fire a labeled test error (bypasses sampling). Returns `false` if not initialized. |
 | `setUser(user \| null)`       | Tag every subsequent event with this user.                            |
 | `setContext(key, value)`      | Attach key/value extra data to every subsequent event.                |
 | `setTag(key, value)`          | Attach a searchable tag to every subsequent event.                    |

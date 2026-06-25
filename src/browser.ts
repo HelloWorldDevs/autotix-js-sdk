@@ -14,6 +14,7 @@ import {
   init as coreInit,
   capture,
   captureMessage,
+  triggerTestError as coreTriggerTestError,
   setUser,
   setContext,
   setTag,
@@ -21,7 +22,11 @@ import {
   close as coreClose,
   getClient,
 } from "./client.js";
-import type { Client, InitOptions } from "./types.js";
+import type {
+  Client,
+  InitOptions,
+  TriggerTestErrorOptions,
+} from "./types.js";
 
 let detached: (() => void) | null = null;
 
@@ -134,6 +139,17 @@ function safeStringify(value: unknown): string {
   }
 }
 
+/**
+ * Browser `triggerTestError` — same as the core helper but fills in the
+ * current page URL by default, so the test error routes to the right
+ * project without the caller having to pass one.
+ */
+export function triggerTestError(
+  options: TriggerTestErrorOptions = {},
+): boolean {
+  return coreTriggerTestError({ url: defaultUrl(), ...options });
+}
+
 export {
   capture,
   captureMessage,
@@ -143,4 +159,12 @@ export {
   flush,
   getClient,
 };
-export type { Client, CaptureOptions, Event, InitOptions, Level, User } from "./types.js";
+export type {
+  Client,
+  CaptureOptions,
+  Event,
+  InitOptions,
+  Level,
+  TriggerTestErrorOptions,
+  User,
+} from "./types.js";

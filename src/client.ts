@@ -13,6 +13,7 @@ import type {
   Event,
   InitOptions,
   Level,
+  TriggerTestErrorOptions,
   User,
 } from "./types.js";
 
@@ -101,6 +102,55 @@ export function captureMessage(
   ship(event);
 }
 
+/**
+ * Fire a single, clearly-labeled test error through the normal pipeline so
+ * you can verify Autotix end-to-end. Unlike `capture()`, this bypasses
+ * `sampleRate` (a test should always arrive) and tags the event
+ * `autotix_test: true` so it's easy to filter out later.
+ *
+ * Returns `true` if an event was dispatched, `false` if the SDK isn't
+ * initialized (in which case it warns — silently doing nothing would be
+ * baffling for a deliberate test call).
+ *
+ * In the browser, import this from `@autotix/sdk/browser` so the current
+ * page URL is attached automatically; otherwise pass `{ url }` so the test
+ * error can route to a project.
+ */
+export function triggerTestError(options: TriggerTestErrorOptions = {}): boolean {
+  if (!state || state.closed) {
+    // Deliberate, low-frequency dev action — warn every time (not warnOnce)
+    // so each uninitialized attempt gets feedback.
+    if (typeof console !== "undefined" && typeof console.warn === "function") {
+      console.warn(
+        "[autotix] triggerTestError() did nothing — the SDK isn't initialized. " +
+          "Call init({ token }) first (in Next.js, mount <AutotixProvider />).",
+      );
+    }
+    return false;
+  }
+
+  const message =
+    options.message ?? `Autotix test error — ${new Date().toISOString()}`;
+  const err = new Error(message);
+  err.name = "AutotixTestError";
+
+  const event = finalizeEvent(
+    {
+      message: `AutotixTestError: ${message}`,
+      stack: err.stack ?? null,
+      level: "error",
+    },
+    {
+      url: options.url,
+      tags: { autotix_test: true, ...(options.tags ?? {}) },
+    },
+    { skipSampling: true },
+  );
+  if (!event) return false;
+  ship(event);
+  return true;
+}
+
 export function setUser(user: User | null): void {
   if (!state) return;
   state.user = user;
@@ -185,12 +235,20 @@ function buildEventFromMessage(
 function finalizeEvent(
   base: { message: string; stack: string | null; level: Level },
   options: CaptureOptions,
+  internal: { skipSampling?: boolean } = {},
 ): Event | null {
   if (!state) return null;
 
   // Sampling — done before any other work so dropped events cost ~nothing.
+  // Test errors (triggerTestError) opt out: a deliberate test should always
+  // arrive regardless of sampleRate.
   const rate = state.options.sampleRate;
-  if (typeof rate === "number" && rate < 1 && Math.random() >= rate) {
+  if (
+    !internal.skipSampling &&
+    typeof rate === "number" &&
+    rate < 1 &&
+    Math.random() >= rate
+  ) {
     return null;
   }
 

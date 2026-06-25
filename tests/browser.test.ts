@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { init, flush, close } from "../src/browser.js";
+import { init, flush, close, triggerTestError } from "../src/browser.js";
 
 function mockFetch(): {
   fetch: typeof fetch;
@@ -175,6 +175,30 @@ describe("@autotix/sdk/browser", () => {
       );
       await flush();
       expect(m.calls).toHaveLength(1);
+    });
+  });
+
+  describe("triggerTestError()", () => {
+    it("fills in the current page URL automatically", async () => {
+      const m = mockFetch();
+      init({ token: "iat_test", fetch: m.fetch });
+
+      const sent = triggerTestError();
+      await flush();
+
+      expect(sent).toBe(true);
+      const body = JSON.parse(m.calls[0]!.init.body as string);
+      expect(body.url).toBe(window.location.href);
+      expect(body.tags.autotix_test).toBe(true);
+    });
+
+    it("lets an explicit url override the page URL", async () => {
+      const m = mockFetch();
+      init({ token: "iat_test", fetch: m.fetch });
+      triggerTestError({ url: "https://app.example.com/checkout" });
+      await flush();
+      const body = JSON.parse(m.calls[0]!.init.body as string);
+      expect(body.url).toBe("https://app.example.com/checkout");
     });
   });
 });
