@@ -8,6 +8,8 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     browser: "src/browser.ts",
+    // Node-only server-side environment reporter for the vuln-scan feature.
+    environment: "src/environment.ts",
     "nextjs/server": "src/nextjs/server.ts",
     "nextjs/client": "src/nextjs/client.tsx",
   },
