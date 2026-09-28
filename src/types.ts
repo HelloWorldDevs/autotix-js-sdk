@@ -27,8 +27,19 @@ export interface Event {
   message: string;
   stack?: string | null;
   level: Level;
-  /** Page URL (browser) or arbitrary location identifier (Node/Lambda). */
+  /**
+   * Page URL in browsers. Used to match the event to a project when no
+   * `project` is set: the server tests each project's URL patterns against
+   * this string, so a bare path or a missing URL matches nothing. Server
+   * code with no meaningful URL should set `project` instead.
+   */
   url?: string;
+  /**
+   * Project key to route this event to (a Jira key or `owner/repo`).
+   * Skips URL matching on the server. Set once via `init({ project })` or
+   * per call. A project pinned to the ingest token in Settings overrides it.
+   */
+  project?: string;
   userAgent?: string;
   release?: string;
   environment?: string;
@@ -58,6 +69,15 @@ export interface InitOptions {
 
   /** Tag every event with the app version / build sha. */
   release?: string;
+
+  /**
+   * Route every event to this project (a Jira key or `owner/repo`) instead
+   * of matching on the event URL. The right choice for queue consumers,
+   * cron jobs, and any server code whose errors have no page URL. Can be
+   * overridden per call with `capture(err, { project })`. If the ingest
+   * token itself is pinned to a project in Settings, that pin wins.
+   */
+  project?: string;
 
   /**
    * Sample rate in [0, 1]. 1.0 = ship everything; 0.1 = ship 10% of events.
@@ -115,6 +135,8 @@ export interface CaptureOptions {
   user?: User;
   /** Override the URL field (defaults to current page URL in browsers). */
   url?: string;
+  /** Route this one event to a project, overriding `init({ project })`. */
+  project?: string;
 }
 
 export interface TriggerTestErrorOptions {

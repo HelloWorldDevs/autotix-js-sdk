@@ -340,3 +340,35 @@ describe("@autotix/sdk core", () => {
     });
   });
 });
+
+describe("project option", () => {
+  beforeEach(() => close());
+
+  function lastBody(m: ReturnType<typeof mockFetch>) {
+    return JSON.parse(String(m.calls[m.calls.length - 1]?.init.body));
+  }
+
+  it("sends init({ project }) on every event", async () => {
+    const m = mockFetch();
+    init({ token: "iat_test", project: "OPS", fetch: m.fetch });
+    capture(new Error("cron"));
+    await flush();
+    expect(lastBody(m).project).toBe("OPS");
+  });
+
+  it("per-call project overrides the init default", async () => {
+    const m = mockFetch();
+    init({ token: "iat_test", project: "OPS", fetch: m.fetch });
+    capture(new Error("web"), { project: "WEB" });
+    await flush();
+    expect(lastBody(m).project).toBe("WEB");
+  });
+
+  it("omits the field when no project is configured", async () => {
+    const m = mockFetch();
+    init({ token: "iat_test", fetch: m.fetch });
+    capture(new Error("x"));
+    await flush();
+    expect("project" in lastBody(m)).toBe(false);
+  });
+});

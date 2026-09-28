@@ -273,6 +273,10 @@ function finalizeEvent(
 
   // Top-level fields.
   if (options.url) event.url = options.url;
+  // Project pin: per-call wins over per-init. Lets server code route
+  // without a URL, which is what queue and cron errors need.
+  const project = options.project ?? state.options.project;
+  if (project) event.project = project;
   if (state.options.environment) event.environment = state.options.environment;
   if (state.options.release) event.release = state.options.release;
 
