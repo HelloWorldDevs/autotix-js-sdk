@@ -6,7 +6,7 @@
  * detection from `location.href`) lives in `./browser.ts`.
  */
 
-import { createTransport, type Transport } from "./transport.js";
+import { createTransport, isBrowserRuntime, type Transport } from "./transport.js";
 import type {
   CaptureOptions,
   Client,
@@ -256,6 +256,7 @@ function finalizeEvent(
     message: base.message,
     level: base.level,
     timestamp: Date.now(),
+    runtime: isBrowserRuntime() ? "browser" : "server",
   };
   if (base.stack) event.stack = base.stack;
 

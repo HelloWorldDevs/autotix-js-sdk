@@ -40,6 +40,12 @@ export interface Event {
    * per call. A project pinned to the ingest token in Settings overrides it.
    */
   project?: string;
+  /**
+   * Where the event was captured. Set automatically by the SDK so the
+   * dashboard can tell server errors (`client:server`) from browser
+   * errors (`client:browser`) instead of labeling both `client:raw`.
+   */
+  runtime?: "browser" | "server";
   userAgent?: string;
   release?: string;
   environment?: string;

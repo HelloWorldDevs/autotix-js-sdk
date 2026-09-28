@@ -202,3 +202,16 @@ describe("@autotix/sdk/browser", () => {
     });
   });
 });
+
+describe("runtime label in the browser build", () => {
+  it("stamps events as browser", async () => {
+    const m = mockFetch();
+    init({ token: "iat_test", fetch: m.fetch, captureUnhandledErrors: false, captureUnhandledRejections: false });
+    triggerTestError({ message: "rt" });
+    await flush();
+    const body = JSON.parse(String(m.calls[m.calls.length - 1]?.init.body));
+    expect(body.runtime).toBe("browser");
+    expect(m.calls[m.calls.length - 1]?.init.keepalive).toBe(true);
+    close();
+  });
+});

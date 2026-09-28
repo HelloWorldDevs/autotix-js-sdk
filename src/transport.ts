@@ -25,6 +25,17 @@ export interface TransportOptions {
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 
+/**
+ * True when running in a real browser document. `keepalive` only means
+ * something there (it lets a request outlive a page unload). On Workers
+ * and other server runtimes it is at best ignored and at worst rejected
+ * by the platform's fetch, so we only set it in browsers. Evaluated per
+ * send so tests and unusual hosts can change the environment at runtime.
+ */
+export function isBrowserRuntime(): boolean {
+  return typeof window !== "undefined" && typeof document !== "undefined";
+}
+
 export function createTransport(opts: TransportOptions): Transport {
   const fetchImpl = opts.fetch ?? globalThis.fetch;
   const inflight = new Set<Promise<boolean>>();
@@ -54,7 +65,8 @@ export function createTransport(opts: TransportOptions): Transport {
           // `keepalive` lets the request survive a page unload — important
           // for capturing errors during navigation. Browsers cap the body
           // at 64KB, which matches the server's MAX_BODY_BYTES so we're fine.
-          keepalive: true,
+          // Browser-only: see isBrowserRuntime().
+          ...(isBrowserRuntime() ? { keepalive: true } : {}),
           signal: controller?.signal,
         });
         return res.ok;

@@ -51,19 +51,8 @@ describe("transport", () => {
     expect(ok).toBe(false);
   });
 
-  it("uses keepalive so requests survive page unload", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 }));
-    const t = createTransport({
-      endpoint: "https://example.com/i",
-      token: "iat_x",
-      fetch: fetchMock as unknown as typeof fetch,
-    });
-    await t.send(baseEvent);
-    const init = fetchMock.mock.calls[0]![1] as RequestInit & {
-      keepalive?: boolean;
-    };
-    expect(init.keepalive).toBe(true);
-  });
+  // keepalive is browser-only now; see the "keepalive is browser-only"
+  // block below for both environments.
 
   describe("flush", () => {
     it("returns true immediately when nothing is in flight", async () => {
@@ -98,5 +87,31 @@ describe("transport", () => {
       resolveFetch(new Response("{}", { status: 202 }));
       await sendPromise;
     });
+  });
+});
+
+describe("transport — keepalive is browser-only", () => {
+  it("omits keepalive on server runtimes (no window/document)", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 }));
+    const t = createTransport({ endpoint: "https://example.com/i", token: "iat_x", fetch: fetchMock as unknown as typeof fetch });
+    await t.send(baseEvent);
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect("keepalive" in init).toBe(false);
+  });
+
+  it("sets keepalive when a browser document is present", async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.window = {};
+    g.document = {};
+    try {
+      const fetchMock = vi.fn(async () => new Response("{}", { status: 202 }));
+      const t = createTransport({ endpoint: "https://example.com/i", token: "iat_x", fetch: fetchMock as unknown as typeof fetch });
+      await t.send(baseEvent);
+      const init = fetchMock.mock.calls[0]![1] as RequestInit;
+      expect(init.keepalive).toBe(true);
+    } finally {
+      delete g.window;
+      delete g.document;
+    }
   });
 });

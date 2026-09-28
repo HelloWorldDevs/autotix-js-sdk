@@ -372,3 +372,15 @@ describe("project option", () => {
     expect("project" in lastBody(m)).toBe(false);
   });
 });
+
+describe("runtime label", () => {
+  beforeEach(() => close());
+
+  it("stamps events captured outside a browser as server", async () => {
+    const m = mockFetch();
+    init({ token: "iat_test", fetch: m.fetch });
+    capture(new Error("cron"));
+    await flush();
+    expect(JSON.parse(String(m.calls[0]?.init.body)).runtime).toBe("server");
+  });
+});
